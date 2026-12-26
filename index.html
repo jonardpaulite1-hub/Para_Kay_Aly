@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="tl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fireworks para kay Aly</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#07122b;color:#fff4d6;font-family:Georgia,serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer}
+main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;pointer-events:none;text-shadow:0 0 16px #07122b}
+h1{margin:0 0 12px;font-size:clamp(28px,6vw,60px);line-height:1.2}
+.sub{margin:0 0 28px;font-size:clamp(17px,2.5vw,24px)}
+.mensahe{margin:0;max-width:34em;font-size:clamp(15px,2vw,20px);line-height:1.8;text-wrap:balance}
+.lagda{margin:20px 0 0;font-size:clamp(17px,2.2vw,22px);font-style:italic}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Fireworks"></canvas>
+<main>
+  <h1>Happy New Year, Aly!</h1>
+  <p class="sub">Sana tayo pa rin sa 2027.</p>
+  <p class="mensahe">Aly, kahit malayo tayo sa isa't isa, ikaw pa rin ang una kong naiisip paggising at huli bago matulog. May mga araw na mahirap, lalo na kapag gusto lang kitang yakapin, pero mas pipiliin kong maghintay sa'yo kaysa mapalapit sa iba. Konting tiis pa, darating din ang araw na hindi na natin kailangang magpaalam sa video call.</p>
+  <p class="lagda">Mahal na mahal kita.</p>
+</main>
+<script>
+const c = document.getElementById('c');
+const x = c.getContext('2d');
+function sukat() { c.width = innerWidth; c.height = innerHeight; }
+addEventListener('resize', sukat);
+sukat();
+
+let apoy = [];
+function putok(px, py, hugisPuso) {
+  const hue = Math.random() * 360;
+  for (let i = 0; i < 90; i++) {
+    const t = i / 90 * Math.PI * 2;
+    let vx, vy;
+    if (hugisPuso) {
+      vx = 16 * Math.sin(t) ** 3 / 4;
+      vy = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) / 4;
+    } else {
+      const bilis = 1 + Math.random() * 4;
+      vx = Math.cos(t) * bilis;
+      vy = Math.sin(t) * bilis;
+    }
+    apoy.push({x: px, y: py, vx, vy, buhay: 1, hue});
+  }
+}
+
+c.onpointerdown = e => putok(e.clientX, e.clientY, true);
+
+setInterval(() => {
+  if (!document.hidden) putok(Math.random() * c.width, Math.random() * c.height * 0.5, Math.random() < 0.3);
+}, 900);
+
+(function guhit() {
+  x.fillStyle = 'rgba(7,18,43,0.2)';
+  x.fillRect(0, 0, c.width, c.height);
+  apoy = apoy.filter(a => a.buhay > 0);
+  for (const a of apoy) {
+    a.x += a.vx; a.y += a.vy;
+    a.vx *= 0.97; a.vy = a.vy * 0.97 + 0.03;
+    a.buhay -= 0.012;
+    x.fillStyle = `hsla(${a.hue},100%,70%,${Math.max(a.buhay, 0)})`;
+    x.fillRect(a.x, a.y, 3, 3);
+  }
+  requestAnimationFrame(guhit);
+})();
+</script>
+</body>
+</html>
