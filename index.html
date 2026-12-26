@@ -1,73 +1,203 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tl">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fireworks para kay Aly</title>
+<title>Manigong Bagong Taon 2027</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-html,body{height:100%;margin:0;overflow:hidden}
-body{background:#07122b;color:#fff4d6;font-family:Georgia,serif;text-align:center}
-canvas{position:fixed;inset:0;width:100%;height:100%;cursor:pointer}
-main{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;pointer-events:none;text-shadow:0 0 16px #07122b}
-h1{margin:0 0 12px;font-size:clamp(28px,6vw,60px);line-height:1.2}
-.sub{margin:0 0 28px;font-size:clamp(17px,2.5vw,24px)}
-.mensahe{margin:0;max-width:34em;font-size:clamp(15px,2vw,20px);line-height:1.8;text-wrap:balance}
-.lagda{margin:20px 0 0;font-size:clamp(17px,2.2vw,22px);font-style:italic}
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    overflow: hidden; height: 100vh; color: #e8fffb;
+    font-family: Unbounded, system-ui, sans-serif;
+    background: linear-gradient(#02111f, #053544 70%, #08605f);
+  }
+  canvas { position: fixed; inset: 0; }
+  main {
+    position: relative; height: 100%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px;
+    text-align: center; padding: 16px; pointer-events: none;
+  }
+  h1 { font-size: clamp(1rem, 4.5vw, 2.2rem); font-weight: 400; }
+  #year {
+    font-size: clamp(4rem, 21vw, 14rem); font-weight: 800; line-height: 1;
+    background: linear-gradient(90deg, #2de2a6, #22c7e8, #3b82f6, #2de2a6);
+    background-size: 300% 100%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 24px #14b8a688);
+    animation: daloy 6s linear infinite;
+  }
+  @keyframes daloy { to { background-position: -300% 0; } }
+  #timer { font-size: clamp(.9rem, 3.5vw, 1.5rem); color: #8ff5e1; }
+  .tapos #bati {
+    font-size: clamp(2.2rem, 10vw, 7rem); font-weight: 800; line-height: 1.2;
+    color: #a7fff0; text-shadow: 0 0 30px #14b8a6;
+    animation: labas 1s cubic-bezier(.2,1.6,.4,1) both;
+  }
+  .tapos #timer { display: none; }
+  @keyframes labas { from { transform: scale(0); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #year, .tapos #bati { animation: none; } }
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Fireworks"></canvas>
+<canvas id="c"></canvas>
 <main>
-  <h1>Happy New Year, Aly!</h1>
-  <p class="sub">Sana tayo pa rin sa 2027.</p>
-  <p class="mensahe">Aly, kahit malayo tayo sa isa't isa, ikaw pa rin ang una kong naiisip paggising at huli bago matulog. May mga araw na mahirap, lalo na kapag gusto lang kitang yakapin, pero mas pipiliin kong maghintay sa'yo kaysa mapalapit sa iba. Konting tiis pa, darating din ang araw na hindi na natin kailangang magpaalam sa video call.</p>
-  <p class="lagda">Mahal na mahal kita.</p>
+  <h1 id="bati">Salubungin natin ang</h1>
+  <div id="year">2027</div>
+  <div id="timer"></div>
 </main>
-<script>
-const c = document.getElementById('c');
-const x = c.getContext('2d');
-function sukat() { c.width = innerWidth; c.height = innerHeight; }
-addEventListener('resize', sukat);
-sukat();
 
-let apoy = [];
-function putok(px, py, hugisPuso) {
-  const hue = Math.random() * 360;
-  for (let i = 0; i < 90; i++) {
-    const t = i / 90 * Math.PI * 2;
-    let vx, vy;
-    if (hugisPuso) {
-      vx = 16 * Math.sin(t) ** 3 / 4;
-      vy = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)) / 4;
-    } else {
-      const bilis = 1 + Math.random() * 4;
-      vx = Math.cos(t) * bilis;
-      vy = Math.sin(t) * bilis;
-    }
-    apoy.push({x: px, y: py, vx, vy, buhay: 1, hue});
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const colors = ['#2de2a6', '#14b8a6', '#22d3ee', '#38bdf8', '#3b82f6', '#a7fff0'];
+let rockets = [], sparks = [], W, H;
+
+function resize() {
+  W = canvas.width = innerWidth;
+  H = canvas.height = innerHeight;
+}
+addEventListener('resize', resize);
+resize();
+
+const pick = () => colors[Math.floor(Math.random() * colors.length)];
+
+// ---- Sound effects (Web Audio, walang audio file) ----
+// Gagawin agad pagbukas; tutunog kaagad kung pinapayagan ng browser ang autoplay
+const audio = new (window.AudioContext || window.webkitAudioContext)();
+audio.resume();
+
+// Tunog na may pitch: from -> to (Hz)
+function tone(from, to, duration, volume, type = 'sine', delay = 0) {
+  if (audio.state !== 'running') return;
+  const t = audio.currentTime + delay;
+  const osc = audio.createOscillator();
+  const gain = audio.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(from, t);
+  osc.frequency.exponentialRampToValueAtTime(to, t + duration);
+  gain.gain.setValueAtTime(volume, t);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+  osc.connect(gain).connect(audio.destination);
+  osc.start(t);
+  osc.stop(t + duration);
+}
+
+// Putok: ingay na humihina
+function boom() {
+  if (audio.state !== 'running') return;
+  const length = audio.sampleRate * 0.8;
+  const buffer = audio.createBuffer(1, length, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3);
+  }
+  const source = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const gain = audio.createGain();
+  source.buffer = buffer;
+  filter.type = 'lowpass';
+  filter.frequency.value = 900;
+  gain.gain.value = 0.3;
+  source.connect(filter).connect(gain).connect(audio.destination);
+  source.start();
+}
+
+// Masayang tugtog pagdating ng New Year
+function fanfare() {
+  [523, 659, 784, 1047].forEach((f, i) =>
+    tone(f, f, i === 3 ? 1.2 : 0.25, 0.2, 'triangle', i * 0.2));
+}
+
+function launch(x = Math.random() * W, y = H * (0.1 + Math.random() * 0.4)) {
+  rockets.push({ x, y: H, target: y, color: pick() });
+  if (tapos) tone(300, 1200, 0.5, 0.04); // sipol, pagkatapos lang ng countdown
+}
+
+function explode(x, y, color) {
+  if (tapos) boom(); // may putok lang kapag 0 seg na
+  const count = 80;
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count;
+    const speed = Math.random() * 5 + 1;
+    sparks.push({
+      x, y, color,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1
+    });
   }
 }
 
-c.onpointerdown = e => putok(e.clientX, e.clientY, true);
+function animate() {
+  // Burahin nang paunti-unti para may trail, habang kita pa ang background
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = 'rgba(0,0,0,0.2)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
 
-setInterval(() => {
-  if (!document.hidden) putok(Math.random() * c.width, Math.random() * c.height * 0.5, Math.random() < 0.3);
-}, 900);
+  rockets = rockets.filter(r => {
+    r.y -= 9;
+    ctx.fillStyle = r.color;
+    ctx.fillRect(r.x, r.y, 3, 10);
+    if (r.y > r.target) return true;
+    explode(r.x, r.y, r.color);
+    return false;
+  });
 
-(function guhit() {
-  x.fillStyle = 'rgba(7,18,43,0.2)';
-  x.fillRect(0, 0, c.width, c.height);
-  apoy = apoy.filter(a => a.buhay > 0);
-  for (const a of apoy) {
-    a.x += a.vx; a.y += a.vy;
-    a.vx *= 0.97; a.vy = a.vy * 0.97 + 0.03;
-    a.buhay -= 0.012;
-    x.fillStyle = `hsla(${a.hue},100%,70%,${Math.max(a.buhay, 0)})`;
-    x.fillRect(a.x, a.y, 3, 3);
+  sparks = sparks.filter(s => {
+    s.vx *= 0.97;
+    s.vy = s.vy * 0.97 + 0.05; // gravity
+    s.x += s.vx;
+    s.y += s.vy;
+    s.life -= 0.012;
+    if (s.life <= 0) return false;
+    ctx.globalAlpha = s.life;
+    ctx.fillStyle = s.color;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    return true;
+  });
+
+  requestAnimationFrame(animate);
+}
+
+// Pang-test: gawing 20 para 20 segundo lang ang countdown. Ibalik sa 0 pagkatapos.
+const TEST_SECONDS = 0;
+const newYear = TEST_SECONDS
+  ? new Date(Date.now() + TEST_SECONDS * 1000)
+  : new Date(2027, 0, 1);
+let tapos = false;
+
+function countdown() {
+  const diff = newYear - new Date();
+  const timer = document.getElementById('timer');
+  if (diff <= 0) {
+    if (!tapos) {
+      tapos = true;
+      document.body.classList.add('tapos');
+      document.getElementById('bati').textContent = 'Happy New Year!';
+      fanfare();
+      for (let i = 0; i < 20; i++) setTimeout(launch, i * 150);
+    }
+    return;
   }
-  requestAnimationFrame(guhit);
-})();
+  const s = Math.ceil(diff / 1000);
+  if (s <= 15) tone(s <= 5 ? 1320 : 880, s <= 5 ? 1320 : 880, 0.15, 0.15, 'square'); // beep sa huling 15 segundo
+  timer.textContent =
+    `${Math.floor(s / 86400)} araw ${Math.floor(s / 3600) % 24} oras ` +
+    `${Math.floor(s / 60) % 60} min ${s % 60} seg`;
+}
+
+// Kung naka-block ang autoplay, bubukas ang tunog sa unang galaw ng user
+['pointerdown', 'pointerup', 'keydown'].forEach(type =>
+  addEventListener(type, () => audio.resume()));
+setInterval(() => { if (!document.hidden) launch(); }, 700);
+setInterval(countdown, 1000);
+countdown();
+animate();
 </script>
 </body>
 </html>
